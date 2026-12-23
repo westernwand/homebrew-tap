@@ -1,6 +1,6 @@
 cask "westernwands-paintbrush" do
-  version "0.0.0"
-  sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+  version "0.1.0"
+  sha256 "1babf969610d332981ea9c4faddb2ba6626f5ac2d5719b3574fcbfb430e6d77d"
 
   url "https://github.com/westernwand/paintbrush/releases/download/v#{version}/westernwands-paintbrush-#{version}.zip"
   name "westernwand's Paintbrush"
