@@ -1,6 +1,6 @@
 cask "wpaint" do
-  version "0.1.1"
-  sha256 "c26814e3f08e36d01d809dd0b980f2b5ef7956433c55b92a60d0d17c7f530ca8"
+  version "0.2.0"
+  sha256 "73f04b9ab7e3c4a33529296f35a0556de1e6d8deb932b2901f417183bdfc3a23"
 
   url "https://github.com/westernwand/wpaint/releases/download/v#{version}/wpaint-#{version}.zip"
   name "wpaint"
