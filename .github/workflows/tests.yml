@@ -29,7 +29,7 @@ jobs:
       - name: Audit
         if: ${{ !cancelled() }}
         # On Linux, Homebrew has to be told which macOS to audit for.
-        run: brew audit --cask --strict --online --os=golden_gate --arch=arm64 westernwand/tap/wpaint
+        run: brew audit --cask --strict --online --os=golden_gate --arch=arm westernwand/tap/wpaint
 
   install:
     name: Install and remove
