@@ -28,8 +28,11 @@ jobs:
       - run: brew style westernwand/tap
       - name: Audit
         if: ${{ !cancelled() }}
-        # On Linux, Homebrew has to be told which macOS to audit for.
-        run: brew audit --cask --strict --online --os=golden_gate --arch=arm westernwand/tap/wpaint
+        # On Linux, Homebrew has to be told which macOS to audit for. The two checks that are
+        # left out need a Mac's own tools, so the job below does them.
+        run: >-
+          brew audit --cask --strict --online --os=golden_gate --arch=arm
+          --except=min_os,rosetta westernwand/tap/wpaint
 
   install:
     name: Install and remove
@@ -40,6 +43,8 @@ jobs:
       - uses: Homebrew/actions/setup-homebrew@1f8e202ffddf94def7f42f6fa3a482e821489f9c # 2026.07.10.1
         with:
           stable: true
+      - run: brew trust --tap westernwand/tap
+      - run: brew audit --cask --strict --online westernwand/tap/wpaint
       # The full name also gives Homebrew permission to use the cask, as it does for users.
       - run: brew install --cask westernwand/tap/wpaint
       - name: Check the app
