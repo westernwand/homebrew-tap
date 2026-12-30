@@ -1,0 +1,65 @@
+name: Update the cask
+
+# Points the cask at wpaint's latest release, if it isn't there yet. The tap does this
+# itself, so that wpaint's repository doesn't need a key to write here.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update
+
+jobs:
+  update:
+    name: Look for a new release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      # To start the tests. A push from a workflow doesn't start them by itself.
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Update the cask
+        id: update
+        run: |
+          # The latest release is never a draft or a test version.
+          tag="$(gh api repos/westernwand/wpaint/releases/latest --jq .tag_name)"
+          version="${tag#v}"
+          if ! printf '%s\n' "$version" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+'; then
+            echo "Unexpected version: $tag" >&2
+            exit 1
+          fi
+          cask=Casks/wpaint.rb
+          if grep -Fqx "  version \"$version\"" "$cask"; then
+            echo "Already at $version."
+            exit 0
+          fi
+          files="$(mktemp -d)"
+          url="https://github.com/westernwand/wpaint/releases/download/$tag/wpaint-$version.zip"
+          (cd "$files" && curl --fail --silent --show-error --location --remote-name-all "$url" "$url.sha256")
+          (cd "$files" && sha256sum --check "wpaint-$version.zip.sha256")
+          sum="$(sha256sum "$files/wpaint-$version.zip" | cut -d ' ' -f 1)"
+          sed -i.old -E \
+            -e "s/^  version \".*\"$/  version \"$version\"/" \
+            -e "s/^  sha256 \".*\"$/  sha256 \"$sum\"/" "$cask"
+          rm "$cask.old"
+          grep -Fqx "  version \"$version\"" "$cask"
+          grep -Fqx "  sha256 \"$sum\"" "$cask"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Commit it, and start the tests
+        if: ${{ steps.update.outputs.version }}
+        env:
+          VERSION: ${{ steps.update.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Update wpaint to $VERSION"
+          git push
+          gh workflow run tests.yml --ref main

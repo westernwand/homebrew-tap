@@ -1,0 +1,54 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # On Linux, because GitHub is short of Macs and gives up on a job after 15 minutes.
+  check:
+    name: Style and audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # This also checks out the tap, where Homebrew expects it.
+      - uses: Homebrew/actions/setup-homebrew@1f8e202ffddf94def7f42f6fa3a482e821489f9c # 2026.07.10.1
+        with:
+          stable: true
+      - run: brew trust --tap westernwand/tap
+      - run: brew style westernwand/tap
+      - name: Audit
+        if: ${{ !cancelled() }}
+        run: brew audit --cask --strict --online westernwand/tap/wpaint
+
+  install:
+    name: Install and remove
+    # The app needs macOS 27.
+    runs-on: xcode-27
+    timeout-minutes: 15
+    steps:
+      - uses: Homebrew/actions/setup-homebrew@1f8e202ffddf94def7f42f6fa3a482e821489f9c # 2026.07.10.1
+        with:
+          stable: true
+      # The full name also gives Homebrew permission to use the cask, as it does for users.
+      - run: brew install --cask westernwand/tap/wpaint
+      - name: Check the app
+        run: |
+          app=/Applications/wpaint.app
+          codesign --verify --strict "$app"
+          test "$(lipo -archs "$app/Contents/MacOS/wpaint")" = arm64
+          version="$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")"
+          grep -Fqx "  version \"$version\"" "$(brew --repository westernwand/tap)/Casks/wpaint.rb"
+      - name: Remove it again
+        run: |
+          brew uninstall --cask --zap westernwand/tap/wpaint
+          test ! -e /Applications/wpaint.app

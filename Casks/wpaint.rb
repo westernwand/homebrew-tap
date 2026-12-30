@@ -19,8 +19,8 @@ cask "wpaint" do
 
   zap trash: [
     "~/Library/Preferences/io.github.westernwand.paintbrush.plist",
-    "~/Library/Saved Application State/io.github.westernwand.paintbrush.savedState",
     "~/Library/Preferences/io.github.westernwand.wpaint.plist",
+    "~/Library/Saved Application State/io.github.westernwand.paintbrush.savedState",
     "~/Library/Saved Application State/io.github.westernwand.wpaint.savedState",
   ]
 
